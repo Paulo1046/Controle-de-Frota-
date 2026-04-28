@@ -1,0 +1,335 @@
+import React, { useState, useMemo } from 'react';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
+export default function FleetRetentionApp() {
+
+  const [vehicles, setVehicles] = useState([
+    {
+      id: 1,
+      plate: '6D62',
+      type: 'Caminhão',
+      date: '2026-04-28',
+      problem: 'Não engata a 1ª marcha',
+      status: 'Retido',
+      priority: 'Alta'
+    },
+    {
+      id: 2,
+      plate: '1I57',
+      type: 'Caminhão',
+      date: '2026-04-28',
+      problem: 'Problema na embreagem',
+      status: 'Manutenção',
+      priority: 'Alta'
+    }
+  ]);
+
+  const [form, setForm] = useState({
+    plate: '',
+    type: 'Caminhão',
+    date: new Date().toISOString().split('T')[0],
+    problem: '',
+    status: 'Retido',
+    priority: 'Média'
+  });
+
+  const [search, setSearch] = useState('');
+
+  const filteredVehicles = useMemo(() => {
+    return vehicles.filter((v) =>
+      v.plate.toLowerCase().includes(search.toLowerCase()) ||
+      v.problem.toLowerCase().includes(search.toLowerCase()) ||
+      v.status.toLowerCase().includes(search.toLowerCase())
+    );
+  }, [vehicles, search]);
+
+  const addVehicle = () => {
+    if (!form.plate || !form.problem) {
+      alert('Preencha a placa e o problema do veículo.');
+      return;
+    }
+
+    const newVehicle = {
+      id: Date.now(),
+      ...form
+    };
+
+    setVehicles([newVehicle, ...vehicles]);
+
+    setForm({
+      plate: '',
+      type: 'Caminhão',
+      date: new Date().toISOString().split('T')[0],
+      problem: '',
+      status: 'Retido',
+      priority: 'Média'
+    });
+  };
+
+  const removeVehicle = (id) => {
+    setVehicles(vehicles.filter((v) => v.id !== id));
+  };
+
+  const exportPDF = () => {
+    const doc = new jsPDF();
+
+    doc.setFontSize(18);
+    doc.text('Relatório de Veículos Retidos', 14, 20);
+
+    const tableData = vehicles.map((vehicle) => [
+      vehicle.plate,
+      vehicle.type,
+      vehicle.date,
+      vehicle.problem,
+      vehicle.status,
+      vehicle.priority
+    ]);
+
+    autoTable(doc, {
+      startY: 30,
+      head: [['Placa', 'Tipo', 'Data', 'Problema', 'Status', 'Prioridade']],
+      body: tableData,
+      styles: {
+        fontSize: 10
+      }
+    });
+
+    doc.save('relatorio-veiculos-retidos.pdf');
+  };
+
+  const statusColor = (status) => {
+    switch (status) {
+      case 'Retido':
+        return 'bg-red-100 text-red-700';
+      case 'Manutenção':
+        return 'bg-yellow-100 text-yellow-700';
+      case 'Liberado':
+        return 'bg-green-100 text-green-700';
+      default:
+        return 'bg-gray-100 text-gray-700';
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-100 p-6">
+      <div className="max-w-7xl mx-auto">
+        <div className="bg-white rounded-3xl shadow-lg p-6 mb-6">
+          <h1 className="text-3xl font-bold text-gray-800 mb-2">
+            Controle de Carros Retidos
+          </h1>
+          <p className="text-gray-500">
+            Gestão de veículos parados, manutenção e problemas operacionais.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="bg-white rounded-3xl shadow-lg p-6">
+            <h2 className="text-xl font-semibold mb-4 text-gray-800">
+              Registrar Veículo
+            </h2>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-600 mb-1">
+                  Placa
+                </label>
+                <input
+                  type="text"
+                  value={form.plate}
+                  onChange={(e) =>
+                    setForm({ ...form, plate: e.target.value.toUpperCase() })
+                  }
+                  placeholder="Ex: 6D62"
+                  className="w-full border rounded-2xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-600 mb-1">
+                  Tipo
+                </label>
+                <select
+                  value={form.type}
+                  onChange={(e) => setForm({ ...form, type: e.target.value })}
+                  className="w-full border rounded-2xl p-3"
+                >
+                  <option>Caminhão</option>
+                  <option>Caçamba Trucada</option>
+                  <option>Caçamba Toco</option>
+                  <option>Compactador</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-600 mb-1">
+                  Data
+                </label>
+                <input
+                  type="date"
+                  value={form.date}
+                  onChange={(e) => setForm({ ...form, date: e.target.value })}
+                  className="w-full border rounded-2xl p-3"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-600 mb-1">
+                  Problema
+                </label>
+                <textarea
+                  value={form.problem}
+                  onChange={(e) => setForm({ ...form, problem: e.target.value })}
+                  placeholder="Descreva o problema do veículo"
+                  className="w-full border rounded-2xl p-3 h-28"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-600 mb-1">
+                  Status
+                </label>
+                <select
+                  value={form.status}
+                  onChange={(e) => setForm({ ...form, status: e.target.value })}
+                  className="w-full border rounded-2xl p-3"
+                >
+                  <option>Retido</option>
+                  <option>Manutenção</option>
+                  <option>Liberado</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-600 mb-1">
+                  Prioridade
+                </label>
+                <select
+                  value={form.priority}
+                  onChange={(e) => setForm({ ...form, priority: e.target.value })}
+                  className="w-full border rounded-2xl p-3"
+                >
+                  <option>Baixa</option>
+                  <option>Média</option>
+                  <option>Alta</option>
+                  <option>Crítica</option>
+                </select>
+              </div>
+
+              <button
+                onClick={addVehicle}
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-2xl transition"
+              >
+                Adicionar Veículo
+              </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-2 bg-white rounded-3xl shadow-lg p-6">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+              <div className="flex items-center gap-3">
+                <h2 className="text-xl font-semibold text-gray-800">
+                  Veículos Registrados
+                </h2>
+
+                <button
+                  onClick={exportPDF}
+                  className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-2xl font-medium"
+                >
+                  Exportar PDF
+                </button>
+              </div>
+
+              <input
+                type="text"
+                placeholder="Buscar placa, problema ou status"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="border rounded-2xl p-3 w-full md:w-80"
+              />
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="bg-gray-100 text-left">
+                    <th className="p-4 rounded-l-2xl">Placa</th>
+                    <th className="p-4">Tipo</th>
+                    <th className="p-4">Data</th>
+                    <th className="p-4">Problema</th>
+                    <th className="p-4">Status</th>
+                    <th className="p-4">Prioridade</th>
+                    <th className="p-4 rounded-r-2xl">Ação</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {filteredVehicles.map((vehicle) => (
+                    <tr key={vehicle.id} className="border-b hover:bg-gray-50">
+                      <td className="p-4 font-semibold">{vehicle.plate}</td>
+                      <td className="p-4">{vehicle.type}</td>
+                      <td className="p-4">{vehicle.date}</td>
+                      <td className="p-4">{vehicle.problem}</td>
+                      <td className="p-4">
+                        <span
+                          className={`px-3 py-1 rounded-full text-sm font-medium ${statusColor(
+                            vehicle.status
+                          )}`}
+                        >
+                          {vehicle.status}
+                        </span>
+                      </td>
+                      <td className="p-4">{vehicle.priority}</td>
+                      <td className="p-4">
+                        <button
+                          onClick={() => removeVehicle(vehicle.id)}
+                          className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-xl"
+                        >
+                          Excluir
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {filteredVehicles.length === 0 && (
+              <div className="text-center py-10 text-gray-500">
+                Nenhum veículo encontrado.
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
+          <div className="bg-white rounded-3xl shadow p-5">
+            <p className="text-gray-500 text-sm">Total de Veículos</p>
+            <h3 className="text-3xl font-bold mt-2">{vehicles.length}</h3>
+          </div>
+
+          <div className="bg-white rounded-3xl shadow p-5">
+            <p className="text-gray-500 text-sm">Retidos</p>
+            <h3 className="text-3xl font-bold mt-2">
+              {vehicles.filter((v) => v.status === 'Retido').length}
+            </h3>
+          </div>
+
+          <div className="bg-white rounded-3xl shadow p-5">
+            <p className="text-gray-500 text-sm">Em Manutenção</p>
+            <h3 className="text-3xl font-bold mt-2">
+              {vehicles.filter((v) => v.status === 'Manutenção').length}
+            </h3>
+          </div>
+
+          <div className="bg-white rounded-3xl shadow p-5">
+            <p className="text-gray-500 text-sm">Críticos</p>
+            <h3 className="text-3xl font-bold mt-2">
+              {vehicles.filter((v) => v.priority === 'Crítica').length}
+            </h3>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
